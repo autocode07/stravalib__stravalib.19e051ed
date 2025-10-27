@@ -54,10 +54,7 @@ class Attribute(object):
             return self
 
     def __set__(self, obj, val):
-        if val is not None:
-            self.data[obj] = self.unmarshal(val)
-        else:
-            self.data[obj] = None
+        pass
 
     @property
     def type(self):
