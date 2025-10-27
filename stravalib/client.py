@@ -954,8 +954,8 @@ class Client(object):
         :return: The specified effort on a segment.
         :rtype: :class:`stravalib.model.SegmentEffort`
         """
-        return model.SegmentEffort.deserialize(self.protocol.get('/segment_efforts/{id}',
-                                                                 id=effort_id))
+        raw = self.protocol.get('/segment_efforts/{id}', id=effort_id)
+        return model.SegmentEffort.deserialize(raw, bind_client=self)
 
     def get_segment(self, segment_id):
         """
