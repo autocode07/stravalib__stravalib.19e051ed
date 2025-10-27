@@ -534,8 +534,11 @@ class Client(object):
         returns all segment efforts when the include_all_efforts parameter is provided,
         regardless its value
         """
-        raw = self.protocol.get('/activities/{id}', id=activity_id,
-                                include_all_efforts=include_all_efforts)
+        params = {}
+        if include_all_efforts:
+            params['include_all_efforts'] = include_all_efforts
+    
+        raw = self.protocol.get('/activities/{id}', id=activity_id, **params)
         return model.Activity.deserialize(raw, bind_client=self)
 
     def get_friend_activities(self, limit=None):
