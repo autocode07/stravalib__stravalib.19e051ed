@@ -1593,6 +1593,48 @@ class BatchedResultsIterator(object):
     #  requests to server (rate limiting)
     default_per_page = 200
 
+    def __iter__(self):
+        return self
+
+    def _fill_buffer(self):
+        """
+        Fills the internal buffer from Strava API.
+        """
+        # If we cannot fetch anymore from the server then we're done here.
+        if self._all_results_fetched:
+            self._eof()
+
+        raw_results = self.result_fetcher(page=self._page, per_page=self.per_page)
+
+        entities = []
+        for raw in raw_results:
+            entities.append(self.entity.deserialize(raw, bind_client=self.bind_client))
+
+        self._buffer = collections.deque(entities)
+
+        self.log.debug("Requested page {0} (got: {1} items)".format(self._page,
+                                                                    len(self._buffer)))
+        if len(self._buffer) < self.per_page:
+            self._all_results_fetched = True
+
+        self._page += 1
+
+    def next(self):
+        if self.limit and self._counter >= self.limit:
+            self._eof()
+        if not self._buffer:
+            self._fill_buffer()
+        try:
+            result = self._buffer.popleft()
+        except IndexError:
+            self._eof()
+        else:
+            self._counter += 1
+            return result
+
+    def __repr__(self):
+        return '<{0} entity={1}>'.format(self.__class__.__name__, self.entity.__name__)
+
     def __init__(self, entity, result_fetcher, bind_client=None, limit=None, per_page=None):
         """
         :param entity: The class for the model entity.
@@ -1624,60 +1666,18 @@ class BatchedResultsIterator(object):
 
         self.reset()
 
-    def __repr__(self):
-        return '<{0} entity={1}>'.format(self.__class__.__name__, self.entity.__name__)
+    def __next__(self):
+        return self.next()
+
+    def _eof(self):
+        self.reset()
+        raise StopIteration
 
     def reset(self):
         self._counter = 0
         self._buffer = None
         self._page = 1
         self._all_results_fetched = False
-
-    def _fill_buffer(self):
-        """
-        Fills the internal buffer from Strava API.
-        """
-        # If we cannot fetch anymore from the server then we're done here.
-        if self._all_results_fetched:
-            self._eof()
-
-        raw_results = self.result_fetcher(page=self._page, per_page=self.per_page)
-
-        entities = []
-        for raw in raw_results:
-            entities.append(self.entity.deserialize(raw, bind_client=self.bind_client))
-
-        self._buffer = collections.deque(entities)
-
-        self.log.debug("Requested page {0} (got: {1} items)".format(self._page,
-                                                                    len(self._buffer)))
-        if len(self._buffer) < self.per_page:
-            self._all_results_fetched = True
-
-        self._page += 1
-
-    def __iter__(self):
-        return self
-
-    def _eof(self):
-        self.reset()
-        raise StopIteration
-
-    def __next__(self):
-        return self.next()
-
-    def next(self):
-        if self.limit and self._counter >= self.limit:
-            self._eof()
-        if not self._buffer:
-            self._fill_buffer()
-        try:
-            result = self._buffer.popleft()
-        except IndexError:
-            self._eof()
-        else:
-            self._counter += 1
-            return result
 
 
 class ActivityUploader(object):
