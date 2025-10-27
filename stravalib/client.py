@@ -265,7 +265,7 @@ class Client(object):
         :rtype: :class:`BatchedResultsIterator`
         """
         if athlete_id is None:
-            result_fetcher = functools.partial(self.protocol.get, '/athlete/friends')
+            pass
         else:
             raise NotImplementedError("The /athletes/{id}/friends endpoint was removed by Strava.  "
                                       "See https://developers.strava.com/docs/january-2018-update/")
