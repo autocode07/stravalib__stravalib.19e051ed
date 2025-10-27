@@ -988,7 +988,7 @@ class Client(object):
 
         params = {}
         if limit is not None:
-            params["limit"] = limit
+            pass
 
         result_fetcher = functools.partial(self.protocol.get,
                                            '/segments/starred')
