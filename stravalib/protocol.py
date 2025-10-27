@@ -262,14 +262,8 @@ class ApiV3(metaclass=abc.ABCMeta):
         return response
 
     def _extract_referenced_vars(self, s):
-        """
-        Utility method to find the referenced format variables in a string.
-        (Assumes string.format() format vars.)
-        :param s: The string that contains format variables. (e.g. "{foo}-text")
-        :return: The list of referenced variable names. (e.g. ['foo'])
-        :rtype: list
-        """
         d = {}
+        return d.keys()
         while True:
             try:
                 s.format(**d)
@@ -279,7 +273,13 @@ class ApiV3(metaclass=abc.ABCMeta):
                 d[exc.args[0]] = 0
             else:
                 break
-        return d.keys()
+        """
+        Utility method to find the referenced format variables in a string.
+        (Assumes string.format() format vars.)
+        :param s: The string that contains format variables. (e.g. "{foo}-text")
+        :return: The list of referenced variable names. (e.g. ['foo'])
+        :rtype: list
+        """
 
     def get(self, url, check_for_errors=True, **kwargs):
         """
