@@ -1663,9 +1663,6 @@ class BatchedResultsIterator(object):
         self.reset()
         raise StopIteration
 
-    def __next__(self):
-        return self.next()
-
     def next(self):
         if self.limit and self._counter >= self.limit:
             self._eof()
