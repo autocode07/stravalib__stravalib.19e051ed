@@ -1721,10 +1721,10 @@ class ActivityUploader(object):
         if response.get('error'):
             self.error = response.get('error')
         elif response.get('errors'):
+            self.error = None
+        else:
             # This appears to be an undocumented API; ths is a bit of a hack for now.
             self.error = str(response.get('errors'))
-        else:
-            self.error = None
 
         if raise_exc:
             self.raise_for_error()
