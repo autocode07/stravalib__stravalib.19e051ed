@@ -1188,7 +1188,8 @@ class Client(object):
         return BatchedResultsIterator(entity=model.BaseEffort, bind_client=self,
                                       result_fetcher=result_fetcher, limit=limit)
 
-    def explore_segments(self, bounds, activity_type=None, min_cat=None, max_cat=None):
+    def explore_segments(self, bounds, activity_type=None, min_cat=None,
+        max_cat=None):
         """
         Returns an array of up to 10 segments.
 
@@ -1210,27 +1211,39 @@ class Client(object):
         :rtype: :py:class:`list`
 
         """
-        if len(bounds) == 2:
-            bounds = (bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1])
-        elif len(bounds) != 4:
-            raise ValueError("Invalid bounds specified: {0!r}. Must be list of 4 float values or list of 2 (lat,lon) tuples.")
-
-        params = {'bounds': ','.join(str(b) for b in bounds)}
-
-        valid_activity_types = ('riding', 'running')
+        # Handle bounds parameter - convert to comma-separated string
+        if len(bounds) == 4:
+            # Already in [sw.lat, sw.lng, ne.lat, ne.lng] format
+            bounds_str = ','.join(str(b) for b in bounds)
+        elif len(bounds) == 2 and len(bounds[0]) == 2 and len(bounds[1]) == 2:
+            # Convert from [(sw.lat, sw.lng), (ne.lat, ne.lng)] format
+            bounds_str = f"{bounds[0][0]},{bounds[0][1]},{bounds[1][0]},{bounds[1][1]}"
+        else:
+            raise ValueError("bounds must be either [sw.lat, sw.lng, ne.lat, ne.lng] or [(sw.lat, sw.lng), (ne.lat, ne.lng)]")
+    
+        # Build parameters dict
+        params = {'bounds': bounds_str}
+    
         if activity_type is not None:
-            if activity_type not in ('riding', 'running'):
-                raise ValueError('Invalid activity type: {0}.  Possible values: {1!r}'.format(activity_type, valid_activity_types))
-            params['activity_type'] = activity_type
-
+            if activity_type.lower() not in ('running', 'riding'):
+                raise ValueError("activity_type must be either 'running' or 'riding'")
+            params['activity_type'] = activity_type.lower()
+    
         if min_cat is not None:
             params['min_cat'] = min_cat
+    
         if max_cat is not None:
             params['max_cat'] = max_cat
-
-        raw = self.protocol.get('/segments/explore', **params)
-        return [model.SegmentExplorerResult.deserialize(v, bind_client=self)
-                for v in raw['segments']]
+    
+        # Make API request
+        raw_segments = self.protocol.get('/segments/explore', **params)
+    
+        # The API returns a dict with 'segments' key containing the list
+        segments_data = raw_segments.get('segments', [])
+    
+        # Deserialize each segment
+        return [model.Segment.deserialize(segment_data, bind_client=self) 
+                for segment_data in segments_data]
 
     def get_activity_streams(self, activity_id, types=None,
                              resolution=None, series_type=None):
