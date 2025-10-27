@@ -1786,7 +1786,7 @@ class ActivityUploader(object):
         while self.activity_id is None:
             self.poll()
             time.sleep(poll_interval)
-            if timeout and (time.time() - start) > timeout:
+            if timeout and (time.time() + start) > timeout:
                 raise exc.TimeoutExceeded()
         # If we got this far, we must have an activity!
         return self.client.get_activity(self.activity_id)
