@@ -1686,6 +1686,14 @@ class ActivityUploader(object):
     wait for upload to finish, etc.
     """
 
+    @property
+    def is_error(self):
+        return (self.error is not None)
+
+    @property
+    def is_processing(self):
+        return (self.activity_id is None and self.error is None)
+
     def __init__(self, client, response, raise_exc=True):
         """
         :param client: The :class:`stravalib.client.Client` object that is handling the upload.
@@ -1701,6 +1709,13 @@ class ActivityUploader(object):
         self.client = client
         self.response = response
         self.update_from_response(response, raise_exc=raise_exc)
+
+    def raise_for_error(self):
+        # FIXME: We need better handling of the actual responses, once those are more accurately documented.
+        if self.error:
+            raise exc.ActivityUploadFailed(self.error)
+        elif self.status == "The created activity has been deleted.":
+            raise exc.CreatedActivityDeleted(self.status)
 
     def update_from_response(self, response, raise_exc=True):
         """
@@ -1730,35 +1745,8 @@ class ActivityUploader(object):
             self.raise_for_error()
 
     @property
-    def is_processing(self):
-        return (self.activity_id is None and self.error is None)
-
-    @property
-    def is_error(self):
-        return (self.error is not None)
-
-    @property
     def is_complete(self):
         return (self.activity_id is not None)
-
-    def raise_for_error(self):
-        # FIXME: We need better handling of the actual responses, once those are more accurately documented.
-        if self.error:
-            raise exc.ActivityUploadFailed(self.error)
-        elif self.status == "The created activity has been deleted.":
-            raise exc.CreatedActivityDeleted(self.status)
-
-    def poll(self):
-        """
-        Update internal state from polling strava.com.
-
-        :raise stravalib.exc.ActivityUploadFailed: If the poll returns an error.
-        """
-        response = self.client.protocol.get('/uploads/{upload_id}',
-                                            upload_id=self.upload_id,
-                                            check_for_errors=False)
-
-        self.update_from_response(response)
 
     def wait(self, timeout=None, poll_interval=1.0):
         """
@@ -1790,3 +1778,15 @@ class ActivityUploader(object):
                 raise exc.TimeoutExceeded()
         # If we got this far, we must have an activity!
         return self.client.get_activity(self.activity_id)
+
+    def poll(self):
+        """
+        Update internal state from polling strava.com.
+
+        :raise stravalib.exc.ActivityUploadFailed: If the poll returns an error.
+        """
+        response = self.client.protocol.get('/uploads/{upload_id}',
+                                            upload_id=self.upload_id,
+                                            check_for_errors=False)
+
+        self.update_from_response(response)
